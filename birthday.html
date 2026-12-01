@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>birthday.exe | Happy Singh</title>
+
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: radial-gradient(ellipse at 50% 0%, #402051, #110f22 70%);
+      color: #fff4fe;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .terminal {
+      position: relative;
+      width: min(100%, 575px);
+      border: 1px solid #775684;
+      border-radius: 22px;
+      box-shadow: 0 24px 70px #090612b3;
+      background: #1d172b;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 15px 22px;
+      background: #30213f;
+      color: #ffcbeb;
+    }
+
+    .content { padding: clamp(22px, 6vw, 40px); }
+    .command { margin: 0 0 12px; color: #a0f5cc; overflow-wrap: anywhere; }
+
+    h1 {
+      margin: 0 0 18px;
+      color: #ffc1e5;
+      font-size: clamp(2rem, 7vw, 3.6rem);
+      line-height: 1.05;
+    }
+
+    p { line-height: 1.65; }
+    .wish { white-space: pre-line; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 1px solid #ffc1e5;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #ffc1e5;
+      color: #27152e;
+      font: inherit;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { background: #ffdcf0; }
+    button:focus-visible { outline: 3px solid #a0f5cc; outline-offset: 4px; }
+
+    .secondary {
+      background: transparent;
+      color: #ffe2f3;
+    }
+
+    .secondary:hover { background: #3c2848; }
+
+    .cat-note {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-top: 20px;
+      padding: 14px;
+      border: 1px solid #775684;
+      border-radius: 14px;
+      background: #2b2038;
+    }
+
+    .cat {
+      display: inline-block;
+      font-size: 2.4rem;
+      animation: hop 500ms ease-out;
+    }
+
+    .cat-note p { margin: 0 0 8px; color: #a0f5cc; }
+    .ps { color: #ffd1e9; }
+    #audio-status { color: #e9cfe9; font-size: 0.85rem; }
+    #audio-status:empty { display: none; }
+
+    @keyframes hop {
+      0% { transform: translateY(12px) rotate(-12deg); }
+      55% { transform: translateY(-10px) rotate(8deg); }
+      100% { transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cat { animation: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
+
+  <main class="terminal">
+    <header>● ● ● &nbsp; birthday.exe</header>
+
+    <div class="content">
+      <p class="command">$ ./birthday.exe --for "Happy Singh"</p>
+      <h1>Happy Birthday,<br>Happy! 💛</h1>
+
+      <p class="wish" id="wish" hidden></p>
+
+      <div class="cat-note" id="cat-note" hidden>
+        <span class="cat" aria-hidden="true">🐱</span>
+        <div>
+          <p>meow.exe &gt; Ek message aur hai!</p>
+          <button id="unlock" type="button" aria-controls="ps"
+                  aria-expanded="false">P.S. unlock karo</button>
+        </div>
+      </div>
+
+      <p class="ps" id="ps" hidden></p>
+
+      <div class="actions">
+        <button id="run" type="button">▶ Run birthday.exe</button>
+        <button id="replay" type="button" class="secondary" hidden>
+          Phir se suno
+        </button>
+        <button id="mute" type="button" class="secondary" hidden>
+          Sound off
+        </button>
+      </div>
+
+      <p id="audio-status" role="status"></p>
+    </div>
+  </main>
+
+  <script>
+    const birthday = {
+      file: "birthday.mp3",
+      text:
+        "Happy birthday, Happy!\n\n" +
+        "Roz code likhta hoon, toh aaj socha ek page tere liye bhi banta hai. " +
+        "Aaj apni pasand ka cake kha, khoob has, aur photos zaroor lena. " +
+        "Aur jis cheez ka tu kab se wait kar rahi hai, hope iss saal woh ho jaaye.",
+      hindi:
+        "हैप्पी बर्थडे, हैप्पी! रोज़ कोड लिखता हूँ, तो आज सोचा एक पेज तेरे लिए भी बनता है। " +
+        "आज अपनी पसंद का केक खा, खूब हँस, और फ़ोटोज़ ज़रूर लेना। " +
+        "और जिस चीज़ का तू कब से वेट कर रही है, होप इस साल वो हो जाए।"
+    };
+
+    const secret = {
+      file: "ps.mp3",
+      text:
+        "Waise ek baat bolun? Tujhse baat ho jaaye toh mera mood " +
+        "thoda extra achha ho jaata hai. Socha aaj bata hi doon. 🙂",
+      hindi:
+        "वैसे एक बात बोलूँ? तुझसे बात हो जाए तो मेरा मूड " +
+        "थोड़ा एक्स्ट्रा अच्छा हो जाता है। सोचा आज बता ही दूँ।"
+    };
+
+    const wish = document.querySelector("#wish");
+    const ps = document.querySelector("#ps");
+    const catNote = document.querySelector("#cat-note");
+    const run = document.querySelector("#run");
+    const unlock = document.querySelector("#unlock");
+    const replay = document.querySelector("#replay");
+    const mute = document.querySelector("#mute");
+    const status = document.querySelector("#audio-status");
+
+    const synth = window.speechSynthesis;
+    const audio = new Audio();
+    let latest = birthday;
+    let soundOn = true;
+    let playbackId = 0;
+
+    synth?.getVoices();
+
+    function stopSound() {
+      playbackId++;
+      audio.pause();
+      synth?.cancel();
+    }
+
+    function speak(message, id) {
+      if (id !== playbackId || !soundOn) return;
+
+      if (!synth || !window.SpeechSynthesisUtterance) {
+        status.textContent = "Awaaz available nahi hai.";
+        return;
+      }
+
+      const voices = synth.getVoices();
+      const hindiVoices = voices.filter(voice => /^hi\b/i.test(voice.lang));
+      const indianEnglish = voices.filter(voice => /^en[-_]IN$/i.test(voice.lang));
+      const maleName = /\b(male|madhur|hemant|ravi|rishi|prabhat)\b/i;
+
+      const voice =
+        hindiVoices.find(voice => maleName.test(voice.name)) ||
+        indianEnglish.find(voice => maleName.test(voice.name)) ||
+        hindiVoices[0] ||
+        indianEnglish[0];
+
+      const useHindi = /^hi\b/i.test(voice?.lang || "");
+      const utterance = new SpeechSynthesisUtterance(
+        useHindi ? message.hindi : message.text.replace(" 🙂", "")
+      );
+
+      utterance.lang = voice?.lang || "en-IN";
+      if (voice) utterance.voice = voice;
+      utterance.rate = 0.93;
+      utterance.pitch = 0.9;
+
+      utterance.onerror = () => {
+        if (id === playbackId) {
+          status.textContent = "Awaaz play nahi hui. Phir se suno try karo.";
+        }
+      };
+
+      synth.speak(utterance);
+    }
+
+    async function play(message) {
+      latest = message;
+      stopSound();
+      status.textContent = "";
+      if (!soundOn) return;
+
+      const id = playbackId;
+
+      try {
+        if (audio.getAttribute("src") !== message.file) {
+          audio.src = message.file;
+        } else {
+          audio.currentTime = 0;
+        }
+
+        await audio.play();
+      } catch {
+        speak(message, id);
+      }
+    }
+
+    const canvas = document.querySelector("#fireworks");
+    const ctx = canvas.getContext("2d");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const colors = ["#ff71bb", "#ffcc64", "#a0f5cc", "#aab8ff", "#fff3d8"];
+
+    let width;
+    let height;
+    let previousTime;
+    let frame;
+    let particles = [];
+
+    function resizeCanvas() {
+      if (!ctx) return;
+
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    }
+
+    function burst(x, y, delay, color) {
+      for (let i = 0; i < 36; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 55 + Math.random() * 185;
+
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          delay,
+          color,
+          life: 0.7 + Math.random() * 0.65
+        });
+      }
+    }
+
+    function draw(now) {
+      const dt = Math.min((now - previousTime) / 1000, 0.04);
+      previousTime = now;
+      ctx.clearRect(0, 0, width, height);
+
+      particles = particles.filter(particle => {
+        if (particle.delay > 0) {
+          particle.delay -= dt;
+          return true;
+        }
+
+        particle.life -= dt;
+        if (particle.life <= 0) return false;
+
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+        particle.vy += 130 * dt;
+
+        ctx.globalAlpha = Math.min(1, particle.life * 1.8);
+        ctx.fillStyle = particle.color;
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        return true;
+      });
+
+      ctx.globalAlpha = 1;
+      frame = particles.length ? requestAnimationFrame(draw) : undefined;
+    }
+
+    function fireworks() {
+      if (!ctx || reducedMotion.matches) return;
+
+      const positions = [
+        [0.12, 0.17], [0.88, 0.18], [0.10, 0.77],
+        [0.90, 0.79], [0.50, 0.10], [0.50, 0.90]
+      ];
+
+      positions.forEach(([x, y], index) => {
+        burst(width * x, height * y, index * 0.16, colors[index % colors.length]);
+      });
+
+      if (frame === undefined) {
+        previousTime = performance.now();
+        frame = requestAnimationFrame(draw);
+      }
+    }
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    run.addEventListener("click", () => {
+      wish.textContent = birthday.text;
+      wish.hidden = false;
+      catNote.hidden = false;
+      replay.hidden = false;
+      mute.hidden = false;
+      fireworks();
+      play(birthday);
+    });
+
+    unlock.addEventListener("click", () => {
+      ps.textContent = secret.text;
+      ps.hidden = false;
+      unlock.textContent = "P.S. phir se suno";
+      unlock.setAttribute("aria-expanded", "true");
+      fireworks();
+      play(secret);
+    });
+
+    replay.addEventListener("click", () => {
+      soundOn = true;
+      mute.textContent = "Sound off";
+      play(latest);
+    });
+
+    mute.addEventListener("click", () => {
+      soundOn = !soundOn;
+      mute.textContent = soundOn ? "Sound off" : "Sound on";
+
+      if (soundOn) {
+        play(latest);
+      } else {
+        stopSound();
+        status.textContent = "";
+      }
+    });
+  </script>
+</body>
+</html>
